@@ -133,6 +133,19 @@ body{background:#f3f4f7;color:#0f1a2e;font:17px/1.5 -apple-system,BlinkMacSystem
     $('waitBtn').className = 'btn hide';
     return;
   }
+  // Giữ hộ dữ liệu cho app: iPhone xóa dữ liệu của app nằm trong khung mỗi lần tắt biểu tượng, còn dữ liệu của trang này thì được giữ.
+  // Chỉ trao đổi với app chạy trong khung của Google (googleusercontent.com), chỉ các mục tên bắt đầu bằng bdx_ (đăng nhập, giao dịch gần đây, giao diện)
+  var GOC = /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/;
+  function kho() { var d = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^bdx_/.test(k)) d[k] = localStorage.getItem(k); } } catch (e) {} return d; }
+  window.addEventListener('message', function (e) {
+    var m = e.data;
+    if (!GOC.test(e.origin) || !e.source || !m || typeof m !== 'object') return;
+    if (m.bdx === 'get') { try { e.source.postMessage({ bdx: 'ls', d: kho() }, e.origin); } catch (x) {} return; }
+    if (m.bdx === 'set' && typeof m.k === 'string' && /^bdx_[A-Za-z0-9_]{1,40}$/.test(m.k)) {
+      try { if (m.v == null) localStorage.removeItem(m.k); else if (typeof m.v === 'string' && m.v.length <= 20000) localStorage.setItem(m.k, m.v); } catch (x) {}
+    }
+  });
+
   // Mở app ngay trong trang này. Nếu 15 giây chưa tải xong thì hiện nút mở thẳng link Google
   var f = document.createElement('iframe');
   f.src = APP;
