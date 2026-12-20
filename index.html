@@ -137,9 +137,11 @@ body{background:#f3f4f7;color:#0f1a2e;font:17px/1.5 -apple-system,BlinkMacSystem
   // Chỉ trao đổi với app chạy trong khung của Google (googleusercontent.com), chỉ các mục tên bắt đầu bằng bdx_ (đăng nhập, giao dịch gần đây, giao diện)
   var GOC = /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/;
   function kho() { var d = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^bdx_/.test(k)) d[k] = localStorage.getItem(k); } } catch (e) {} return d; }
+  // Chỉ nhận tin từ chính app đang nằm trong khung của trang này. Trang lạ (kể cả trang cũng chạy trên googleusercontent.com) mở trang này ra rồi hỏi thì không trả lời
+  function tuApp(w) { try { for (var i = 0; i < 6 && w; i++) { if (f && w === f.contentWindow) return true; if (w === w.parent) return false; w = w.parent; } } catch (x) {} return false; }
   window.addEventListener('message', function (e) {
     var m = e.data;
-    if (!GOC.test(e.origin) || !e.source || !m || typeof m !== 'object') return;
+    if (!GOC.test(e.origin) || !e.source || !tuApp(e.source) || !m || typeof m !== 'object') return;
     if (m.bdx === 'get') { try { e.source.postMessage({ bdx: 'ls', d: kho() }, e.origin); } catch (x) {} return; }
     if (m.bdx === 'set' && typeof m.k === 'string' && /^bdx_[A-Za-z0-9_]{1,40}$/.test(m.k)) {
       try { if (m.v == null) localStorage.removeItem(m.k); else if (typeof m.v === 'string' && m.v.length <= 20000) localStorage.setItem(m.k, m.v); } catch (x) {}
